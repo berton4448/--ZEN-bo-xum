@@ -4,6 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' https: data:; connect-src 'self' https://tipsy-server.onrender.com https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com; upgrade-insecure-requests">
+    <link rel="preload" href="./cocktails-cache.json" as="fetch" crossorigin="anonymous">
     <title>微醺圖書館 | The Tipsy Library</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;500;700&display=swap" rel="stylesheet">
@@ -884,15 +887,15 @@
                     </a>
                 </li>
                 <li class="列表項目 底部小間距">
-                    <a class="導覽連結 白色文字" href="https://www.google.com/maps/search/?api=1&query=酒吧" target="_blank"><i
+                    <a class="導覽連結 白色文字" href="https://www.google.com/maps/search/?api=1&query=酒吧" target="_blank" rel="noopener noreferrer"><i
                             class="bi bi-geo-alt me-2"></i> 附近的酒吧</a>
                 </li>
                 <li class="列表項目 底部小間距">
-                    <a class="導覽連結 白色文字" href="http://www.google.com/maps/search/%E4%BE%BF%E5%88%A9%E5%95%86%E5%BA%97"
-                        target="_blank"><i class="bi bi-geo-alt me-2"></i> 附近的超商</a>
+                    <a class="導覽連結 白色文字" href="https://www.google.com/maps/search/%E4%BE%BF%E5%88%A9%E5%95%86%E5%BA%97"
+                        target="_blank" rel="noopener noreferrer"><i class="bi bi-geo-alt me-2"></i> 附近的超商</a>
                 </li>
                 <li class="列表項目 底部小間距">
-                    <a class="導覽連結 白色文字" href="https://m.uber.com/ul" target="_blank">
+                    <a class="導覽連結 白色文字" href="https://m.uber.com/ul" target="_blank" rel="noopener noreferrer">
                         <i class="bi bi-car-front me-2"></i> 一鍵叫車
                     </a>
                 </li>
@@ -1153,6 +1156,10 @@
     <!-- 頁數切換 -->
 
     <div class="container mt-5 mb-5">
+        <div class="text-center mb-3">
+            <small id="酒譜狀態" class="text-white-50 me-2" role="status">正在載入酒譜…</small>
+            <button id="更新酒譜" class="btn btn-sm btn-outline-secondary" type="button" onclick="串接後端資料(true)">更新酒譜</button>
+        </div>
         <div class="row justify-content-center">
             <div class="col-auto d-flex align-items-center gap-3 分頁容器">
                 <button class="btn 分頁按鈕" id="分頁-上一頁" onclick="切換分頁(當前頁碼 - 1)">上一頁</button>
@@ -1187,14 +1194,14 @@
                 <div class="col-md-4">
                     <h5 class="頁尾標題">快速功能</h5>
                     <ul class="list-unstyled">
-                        <li><a href="https://m.uber.com/ul" target="_blank" class="頁尾連結">一鍵叫車 (Uber)</a></li>
-                        <li><a href="https://www.google.com/maps/search/%E9%85%92%E5%90%A7" target="_blank"
+                        <li><a href="https://m.uber.com/ul" target="_blank" rel="noopener noreferrer" class="頁尾連結">一鍵叫車 (Uber)</a></li>
+                        <li><a href="https://www.google.com/maps/search/%E9%85%92%E5%90%A7" target="_blank" rel="noopener noreferrer"
                                 class="頁尾連結">搜尋附近酒吧</a></li>
-                        <li><a href="http://www.google.com/maps/search/%E4%BE%BF%E5%88%A9%E5%95%86%E5%BA%97"
-                                target="_blank" class="頁尾連結">搜尋附近超商</a></li>
+                        <li><a href="https://www.google.com/maps/search/%E4%BE%BF%E5%88%A9%E5%95%86%E5%BA%97"
+                                target="_blank" rel="noopener noreferrer" class="頁尾連結">搜尋附近超商</a></li>
                         <li><a href="https://mail.google.com/mail/u/0/?tab=rm&ogbl#inbox?compose=GTvVlcSMTSDwmtVnvhXZgVPnxHRmGqNbHsXkXppXJKPQGBwbkvqxsznvzNfKNVcjMHXDVmnXZjjWQ"
                                 class="頁尾連結">聯絡我們 (Gmail)</a></li>
-                        <li><a href="https://www.instagram.com/b20011006/" target="_blank" class="頁尾連結">追蹤我們的 IG</a>
+                        <li><a href="https://www.instagram.com/b20011006/" target="_blank" rel="noopener noreferrer" class="頁尾連結">追蹤我們的 IG</a>
                         </li>
                     </ul>
                 </div>
@@ -1405,45 +1412,71 @@
         // 🔥 [核心功能] 初始化與資料串接 (Fetch)
         // ==========================================
 
-        // 1. 網頁載入時要做的事
-        window.onload = async function () {
-            // A. 檢查有沒有登入過 (改讀取 Token)
+        const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[ch]);
+        const safeImage = value => {
+            try {
+                const url = new URL(value);
+                if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+            } catch {}
+            return '';
+        };
+        function validCatalog(data) {
+            if (!Array.isArray(data) || !data.length) throw new Error('酒譜格式異常');
+            const records = data.filter(d => d && /^[0-9a-f]{24}$/i.test(d._id) &&
+                Number.isSafeInteger(d.id) && typeof d.name === 'string' &&
+                typeof d.ingredients === 'string' && Array.isArray(d.steps) &&
+                d.steps.every(step => typeof step === 'string'));
+            if (records.length !== data.length || new Set(records.map(d=>d._id)).size !== records.length)
+                throw new Error('酒譜格式異常');
+            return records;
+        }
+
+        // 公開酒譜直接從 GitHub Pages 載入，不必等 Render 醒來。
+        // 登入者的會員資料另外同步，不阻塞酒譜顯示。
+        document.addEventListener('DOMContentLoaded', () => {
+            串接後端資料();
             const token = localStorage.getItem('tipsy_token');
             const userStr = localStorage.getItem('tipsy_user');
-
             if (token && userStr) {
-                const user = JSON.parse(userStr);
-                console.log("👋 歡迎回來，", user.username);
-                切換至歡迎介面(user);
-
-                // B. 如果有登入，去後端同步最新的「收藏清單」
-                await 同步最新收藏(token);
+                try { 切換至歡迎介面(JSON.parse(userStr)); 同步最新收藏(token); }
+                catch { 處理登出(); }
             }
+        });
 
-            // C. 抓取酒單資料
-            串接後端資料();
-        };
-
-        // 2. 向後端抓取所有酒單 (GET)
-        async function 串接後端資料() {
+        async function 串接後端資料(refresh = false) {
+            const status = document.getElementById('酒譜狀態');
+            const button = document.getElementById('更新酒譜');
+            if (button) button.disabled = true;
             try {
-                const response = await fetch(`${API_URL}/cocktails`);
-                if (!response.ok) throw new Error(`API HTTP ${response.status}`);
-                cocktails = await response.json();
-                if (!Array.isArray(cocktails)) throw new Error("酒單資料格式異常");
-                console.log("✅ 成功載入酒單:", cocktails.length, "杯");
-
-                // 預設顯示全部
-                當前顯示列表 = cocktails;
-                渲染酒卡(當前顯示列表);
-
-            } catch (error) {
-                console.error("❌ 連線失敗:", error);
-                網格容器.innerHTML = `
-            <div class="text-center mt-5 text-white">
-                <h3>連線失敗 😓</h3>
-                <p>免費伺服器可能正在喚醒，請稍候再重新整理。</p>
-            </div>`;
+                let data;
+                if (!refresh) {
+                    try {
+                        const response = await fetch('./cocktails-cache.json');
+                        if (!response.ok) throw new Error('快取無法讀取');
+                        data = validCatalog(await response.json());
+                        status.textContent = '已載入公開酒譜快取';
+                    } catch { /* 若靜態快取不在，才連線後端 */ }
+                }
+                if (!data) {
+                    status.textContent = '正在連線酒譜資料庫…';
+                    const response = await fetch(`${API_URL}/cocktails`, { signal: AbortSignal.timeout(60000) });
+                    if (!response.ok) throw new Error('酒譜暫時無法更新');
+                    data = validCatalog(await response.json());
+                    status.textContent = '已載入最新酒譜';
+                }
+                cocktails = data;
+                執行篩選();
+            } catch {
+                if (cocktails.length) {
+                    status.textContent = '暫時無法更新，仍可閱讀現有酒譜。';
+                } else {
+                    status.textContent = '目前無法讀取酒譜，請稍後再試。';
+                    網格容器.textContent = '連線失敗，請使用更新酒譜重試。';
+                }
+            } finally {
+                if (button) button.disabled = false;
             }
         }
 
@@ -1453,14 +1486,17 @@
                 const res = await fetch(`${API_URL}/me`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
+                if (res.status === 401) { 處理登出(); return; }
+                if (!res.ok) throw new Error('同步暫時無法使用');
                 const data = await res.json();
-                if (data.success) {
-                    localStorage.setItem('我的收藏清單', JSON.stringify(data.user.favorites));
+                if (data.success && localStorage.getItem('tipsy_token') === token) {
+                    localStorage.setItem('我的收藏清單', JSON.stringify(data.user.favorites || []));
                     localStorage.setItem('tipsy_user', JSON.stringify(data.user));
+                    切換至歡迎介面(data.user);
+                    渲染酒卡(當前顯示列表);
                 }
-            } catch (err) {
-                console.error("同步收藏失敗，可能 Token 過期", err);
-                處理登出(); // 過期就登出
+            } catch {
+                顯示通知('暫時無法同步收藏，仍可閱讀酒譜');
             }
         }
 
@@ -1608,7 +1644,7 @@
 
             會員區塊.innerHTML = `
       <div class="歡迎容器" style="padding: 10px 0;">
-        <h6 class="金色文字" style="margin-bottom: 5px; display: flex; align-items: center;">晚安，${user.username}${乾爹標籤}</h6>
+        <h6 class="金色文字" style="margin-bottom: 5px; display: flex; align-items: center;">晚安，${escapeHTML(user.username)}${乾爹標籤}</h6>
         <button class="btn p-0 text-start" onclick="只顯示收藏()" style="border:none; background:none;">
             <p class="白色透明文字 小字體" style="font-size: 0.9rem; cursor: pointer;">
                 已收藏 <span class="金色文字" style="text-decoration: underline;">${收藏數}</span> 杯調酒
@@ -1665,18 +1701,20 @@
                 col.innerHTML = `
                 <div class="card 特調酒卡">
                     <div class="position-relative">
-                        <img src="${drink.img || 'https://via.placeholder.com/300x400?text=No+Image'}" class="card-img-top" alt="${drink.name}">
+                        <img src="${escapeHTML(safeImage(drink.img))}" class="card-img-top" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escapeHTML(drink.name)}">
                         <!-- 愛心按鈕 -->
-                        <div class="愛心按鈕 ${heartClass}" onclick="event.stopPropagation(); 點擊收藏('${drink._id}', this)">
+                        <div class="愛心按鈕 ${heartClass}" id="card-heart-${drink._id}">
                             <i class="bi ${heartIcon} 愛心圖示"></i>
                         </div>
                     </div>
-                    <div class="card-body" onclick="開啟詳情(${drink.id})">
-                        <h5 class="card-title">${drink.name}</h5>
-                        <p class="卡片資訊小字 mb-0">${drink.abvDisplay || ''} · ${drink.taste || ''}</p>
+                    <div class="card-body" >
+                        <h5 class="card-title">${escapeHTML(drink.name)}</h5>
+                        <p class="卡片資訊小字 mb-0">${escapeHTML(drink.abvDisplay)} · ${escapeHTML(drink.taste)}</p>
                     </div>
                 </div>
                 `;
+                col.querySelector(".愛心按鈕").addEventListener("click", e => 切換收藏狀態(drink._id, e));
+                col.querySelector(".card-body").addEventListener("click", () => 顯示詳細資訊(drink._id));
                 網格容器.appendChild(col);
             });
         }
@@ -1831,6 +1869,7 @@
                         'Authorization': `Bearer ${token}`
                     }
                 });
+                if (res.status === 401) { 處理登出(); return; }
                 const data = await res.json();
 
                 if (data.success) {
@@ -1911,19 +1950,20 @@
             const 步驟區 = document.getElementById('彈窗-步驟區');
             步驟區.innerHTML = `
         <div class="圖標工具列">
-            <span class="工具標籤"><i class="bi bi-funnel"></i> ${drink.method || '基本調製'}</span>
-            <span class="工具標籤"><i class="bi bi-cup-straw"></i> ${drink.glass || '適當杯型'}</span>
+            <span class="工具標籤"><i class="bi bi-funnel"></i> ${escapeHTML(drink.method || '基本調製')}</span>
+            <span class="工具標籤"><i class="bi bi-cup-straw"></i> ${escapeHTML(drink.glass || '適當杯型')}</span>
         </div>
         <ol class="純文字步驟列表">
             ${(drink.steps && drink.steps.length > 0)
-                    ? drink.steps.map(step => `<li>${step}</li>`).join('')
+                    ? drink.steps.map(step => `<li>${escapeHTML(step)}</li>`).join('')
                     : '<li style="list-style:none">暫無詳細步驟</li>'}
         </ol>
     `;
 
             // 處理圖片
             const imgEl = document.getElementById('彈窗-圖片');
-            imgEl.src = drink.img;
+            imgEl.referrerPolicy = "no-referrer";
+            imgEl.src = safeImage(drink.img);
 
             // 處理彈窗內的愛心
             let wrapper = imgEl.closest('.img-container');
@@ -2184,18 +2224,19 @@
                 col.className = 'col-md-4';
 
                 col.innerHTML = `
-            <div class="card 特調酒卡" style="background: #2a2a2a; cursor: pointer; height: 100%;" onclick="顯示詳細資訊('${drink._id}')">
-                <img src="${drink.img}" class="card-img-top" alt="${drink.name}" style="height: 200px; object-fit: cover;">
+            <div class="card 特調酒卡" style="background: #2a2a2a; cursor: pointer; height: 100%;" >
+                <img src="${escapeHTML(safeImage(drink.img))}" class="card-img-top" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escapeHTML(drink.name)}" style="height: 200px; object-fit: cover;">
                 <div class="card-body text-center">
                     <span class="badge text-dark mb-2" style="background-color: var(--奢華金色);">${順序標籤[index]}</span>
-                    <h6 class="card-title mt-2" style="color: var(--奢華金色);">${drink.name}</h6>
-                    <small class="text-white-50">${顯示基酒} | ${drink.abvDisplay}</small>
+                    <h6 class="card-title mt-2" style="color: var(--奢華金色);">${escapeHTML(drink.name)}</h6>
+                    <small class="text-white-50">${escapeHTML(顯示基酒)} | ${escapeHTML(drink.abvDisplay)}</small>
                     <p class="text-light mt-2" style="font-size: 0.85rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                        ${drink.story}
+                        ${escapeHTML(drink.story)}
                     </p>
                 </div>
             </div>
         `;
+                col.querySelector(".特調酒卡").addEventListener("click", () => 顯示詳細資訊(drink._id));
                 容器.appendChild(col);
             });
 
